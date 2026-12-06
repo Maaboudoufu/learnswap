@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "_flyer.html" import flyer_card %}
+{% block title %}{% if flyer %}{{ flyer.title }}{% else %}Flyer not found{% endif %} — LearnSwap{% endblock %}
+{% block nav_board %}{% if not is_owner %}current{% endif %}{% endblock %}
+{% block nav_mine %}{% if is_owner %}current{% endif %}{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block head %}
+<style>
+    .back { display: inline-block; margin-bottom: 1.75rem; color: var(--board); font-size: 0.9375rem; }
+
+    .flyer-page {
+        display: grid;
+        grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
+        gap: 3rem;
+        align-items: start;
+    }
+
+    .flyer-page .flyer { --tilt: -1.5deg; }
+    .flyer-page .flyer-title { font-size: 2.25rem; }
+
+    .panel { border: 1px solid var(--line); border-radius: 10px; padding: 1.5rem; }
+    .panel h2 { margin: 0 0 0.5rem; font-size: 1.375rem; font-stretch: 68%; font-weight: 800; }
+    .panel p { margin: 0.5rem 0 0; color: var(--ink-soft); }
+    .panel + .panel { margin-top: 1.25rem; }
+
+    .status {
+        display: inline-block;
+        padding: 0.125rem 0.625rem;
+        border-radius: 999px;
+        font-size: 0.8125rem;
+        font-weight: 700;
+    }
+
+    .status-live { background: #e3f3df; color: #22543d; }
+    .status-draft { background: #f1f2f6; color: var(--ink-soft); }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 0.625rem; margin-top: 1.25rem; }
+    .actions form { display: inline; }
+
+    .more { margin-top: 4rem; }
+    .more h2 { font-size: 1.75rem; font-stretch: 68%; font-weight: 800; margin: 0 0 1.25rem; }
+
+    @media (max-width: 760px) {
+        .flyer-page { grid-template-columns: 1fr; gap: 2.5rem; }
+    }
+</style>
+{% endblock %}
+{% block content %}
+{% if flyer %}
+<a class="back" href="{% if is_owner %}/my-flyers{% else %}/board{% endif %}">← Back to {% if is_owner %}my flyers{% else %}the board{% endif %}</a>
+
+<div class="flyer-page">
+    {{ flyer_card(flyer, link=false, full=true) }}
+
+    <div>
+        {% if is_owner %}
+        <section class="panel">
+            <h2>Your flyer</h2>
+            {% if flyer.published %}
+            <span class="status status-live">On the board</span>
+            <p>Seen by {{ flyer.views }} student{% if flyer.views != 1 %}s{% endif %} so far.</p>
+            {% else %}
+            <span class="status status-draft">Draft</span>
+            <p>Only you can see this. Publish it to pin it on the board. The first time it goes up, students whose skills match get an alert.</p>
+            {% endif %}
+            <div class="actions">
+                {% if flyer.published %}
+                <form method="post" action="/flyers/{{ flyer.id }}/unpublish"><button class="btn btn-ghost" type="submit">Take it down</button></form>
+                {% else %}
+                <form method="post" action="/flyers/{{ flyer.id }}/publish"><button class="btn btn-gold" type="submit">Publish</button></form>
+                {% endif %}
+                <form method="post" action="/flyers/{{ flyer.id }}/delete" onsubmit="return confirm('Delete this flyer for good?');"><button class="btn btn-danger" type="submit">Delete</button></form>
+            </div>
+        </section>
+        {% else %}
+        <section class="panel">
+            <h2>Posted by {{ flyer.username }}</h2>
+            {% if flyer.match_note %}
+            <p><strong>{{ flyer.match_note }}.</strong> {% if flyer.kind == "offer" %}This could be your next swap.{% else %}You could teach them.{% endif %}</p>
+            {% elif user %}
+            <p>This doesn't match your skills yet. You can still reach out once swap requests open.</p>
+            {% else %}
+            <p><a href="/login">Log in</a> to see if this flyer matches your skills.</p>
+            {% endif %}
+            <p>Tearing off a tab to ask for a swap is coming in the next update.</p>
+        </section>
+        {% endif %}
+    </div>
+</div>
+
+{% if flyers %}
+<section class="more">
+    <h2>More from {{ flyer.username }}</h2>
+    <ul class="flyer-grid">
+        {% for f in flyers %}
+        <li>{{ flyer_card(f) }}</li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+
+{% else %}
+<h1>Flyer not found</h1>
+<p class="sub">It may have been taken down or deleted.</p>
+<p><a class="btn btn-blue" href="/board">Back to the board</a></p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% from "_flyer.html" import flyer_card %}
+{% block title %}Make a flyer — LearnSwap{% endblock %}
+{% block nav_mine %}current{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block head %}
+<style>
+    .maker {
+        display: grid;
+        grid-template-columns: minmax(0, 32rem) minmax(0, 20rem);
+        gap: 4rem;
+        align-items: start;
+    }
+
+    .maker form { max-width: none; }
+
+    fieldset { margin: 0; padding: 0; border: 0; }
+    legend { margin-bottom: 0.375rem; padding: 0; font-weight: 600; }
+
+    .choice { display: flex; gap: 0.625rem; flex-wrap: wrap; }
+
+    .choice label {
+        flex-direction: row;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.625rem 0.875rem;
+        border: 1.5px solid var(--line);
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .choice label:has(input:checked) { border-color: var(--board); background: #eef1fa; }
+    .choice input { width: auto; accent-color: var(--board); }
+
+    .swatches label { padding: 0.375rem 0.75rem 0.375rem 0.375rem; }
+    .dot { width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 1.5px solid rgba(20, 36, 67, 0.3); }
+    .swatches input { position: absolute; opacity: 0; pointer-events: none; }
+    .swatches label:has(input:focus-visible) { outline: 3px solid var(--board); outline-offset: 2px; }
+
+    .hint { font-size: 0.8125rem; font-weight: 400; color: var(--ink-soft); }
+
+    .buttons { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.5rem; }
+
+    .preview { position: sticky; top: 1.5rem; padding-top: 0.75rem; }
+    .preview-label { margin: 0 0 1.25rem; font-size: 0.875rem; color: var(--ink-soft); text-align: center; }
+
+    @media (max-width: 860px) {
+        .maker { grid-template-columns: 1fr; gap: 2.5rem; }
+        .preview { position: static; max-width: 20rem; }
+    }
+</style>
+{% endblock %}
+{% block content %}
+<h1>Make a flyer</h1>
+<p class="sub">Say what you can teach or what you want to learn. Save it as a draft, or publish it straight to the board.</p>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+<div class="maker">
+    <form class="stacked" method="post" action="/flyers" id="flyer-form">
+        <fieldset>
+            <legend>This flyer is for</legend>
+            <div class="choice">
+                <label><input type="radio" name="kind" value="offer"{% if flyer.kind != "request" %} checked{% endif %}> Something I can teach</label>
+                <label><input type="radio" name="kind" value="request"{% if flyer.kind == "request" %} checked{% endif %}> Something I want to learn</label>
+            </div>
+        </fieldset>
+
+        <label>Title
+            <input name="title" id="title" value="{{ flyer.title }}" required minlength="2" maxlength="60" placeholder="Calculus II help">
+            <span class="hint">Name the skill so it matches what people search for. Up to 60 characters.</span>
+        </label>
+
+        <label>Details <span class="hint">optional</span>
+            <textarea name="details" id="details" rows="4" maxlength="300" placeholder="Integrals, series and exam prep. I've tutored it for two semesters.">{{ flyer.details }}</textarea>
+        </label>
+
+        <fieldset>
+            <legend>Paper</legend>
+            <div class="choice swatches">
+                {% for c in ["mint", "gold", "pink", "white"] %}
+                <label><input type="radio" name="color" value="{{ c }}"{% if flyer.color == c %} checked{% endif %}><span class="dot flyer-{{ c }}" style="background: var(--sheet)"></span>{{ c | capitalize }}</label>
+                {% endfor %}
+            </div>
+        </fieldset>
+
+        <div class="buttons">
+            <button class="btn btn-gold" type="submit" name="action" value="publish">Publish to the board</button>
+            <button class="btn btn-ghost" type="submit" name="action" value="draft">Save as draft</button>
+        </div>
+    </form>
+
+    <div class="preview" aria-hidden="true">
+        <p class="preview-label">Preview</p>
+        <div id="preview">{{ flyer_card(flyer, link=false) }}</div>
+    </div>
+</div>
+
+<script>
+    // Keep the preview in step with the form
+    var form = document.getElementById("flyer-form");
+    var card = document.querySelector("#preview .flyer");
+    var username = card.querySelector(".flyer-who").textContent;
+
+    function shorten(text, max) {
+        return text.length > max ? text.slice(0, max - 1).trim() + "…" : text;
+    }
+
+    function update() {
+        var data = new FormData(form);
+        var title = data.get("title").trim();
+        var details = data.get("details").trim();
+        card.className = "flyer flyer-" + data.get("color");
+        card.querySelector(".flyer-kind").textContent = data.get("kind") === "request" ? "Wants to learn" : "Can teach";
+        card.querySelector(".flyer-title").textContent = title || "Your skill here";
+
+        var body = card.querySelector(".flyer-details");
+        if (!body) {
+            body = document.createElement("p");
+            body.className = "flyer-details";
+            card.querySelector(".flyer-by").before(body);
+        }
+        body.textContent = details;
+        body.hidden = !details;
+
+        card.querySelector(".flyer-who").textContent = username;
+        card.querySelectorAll(".tab").forEach(function (tab) {
+            tab.textContent = shorten(title || "Your skill", 11) + " · " + shorten(username, 7);
+        });
+    }
+
+    form.addEventListener("input", update);
+    form.addEventListener("change", update);
+    update();
+</script>
+{% endblock %}

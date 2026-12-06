@@ -31,6 +31,12 @@ async fn main() {
         ("profile.html", include_str!("../templates/profile.html")),
         ("members.html", include_str!("../templates/members.html")),
         ("matches.html", include_str!("../templates/matches.html")),
+        ("_flyer.html", include_str!("../templates/_flyer.html")),
+        ("board.html", include_str!("../templates/board.html")),
+        ("flyer.html", include_str!("../templates/flyer.html")),
+        ("flyer_new.html", include_str!("../templates/flyer_new.html")),
+        ("my_flyers.html", include_str!("../templates/my_flyers.html")),
+        ("notifications.html", include_str!("../templates/notifications.html")),
     ] {
         env.add_template(name, src).unwrap();
     }
@@ -53,6 +59,15 @@ async fn main() {
         .route("/profile", get(routes::pages::profile_page).post(routes::pages::profile_post))
         .route("/members", get(routes::pages::members_page))
         .route("/matches", get(routes::pages::matches_page))
+        .route("/board", get(routes::flyers::board_page))
+        .route("/flyers", post(routes::flyers::create_flyer))
+        .route("/flyers/new", get(routes::flyers::new_flyer_page))
+        .route("/flyers/{id}", get(routes::flyers::flyer_page))
+        .route("/flyers/{id}/publish", post(routes::flyers::publish_flyer))
+        .route("/flyers/{id}/unpublish", post(routes::flyers::unpublish_flyer))
+        .route("/flyers/{id}/delete", post(routes::flyers::delete_flyer))
+        .route("/my-flyers", get(routes::flyers::my_flyers_page))
+        .route("/notifications", get(routes::flyers::notifications_page))
         .nest_service("/static/images", ServeDir::new("./static/images"))
         .with_state(state);
 

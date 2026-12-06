@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_flyer.html" import flyer_card %}
+{% block title %}My flyers — LearnSwap{% endblock %}
+{% block nav_mine %}current{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block head %}
+<style>
+    .mine { display: flex; flex-direction: column; gap: 1rem; }
+
+    .mine-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 0.75rem;
+        margin-top: 0.5rem;
+        font-size: 0.875rem;
+        color: var(--ink-soft);
+    }
+
+    .mine-meta form { display: inline; }
+
+    .status {
+        display: inline-block;
+        padding: 0.125rem 0.625rem;
+        border-radius: 999px;
+        font-size: 0.8125rem;
+        font-weight: 700;
+    }
+
+    .status-live { background: #e3f3df; color: #22543d; }
+    .status-draft { background: #f1f2f6; color: var(--ink-soft); }
+    .mine-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; width: 100%; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>My flyers</h1>
+        <p class="sub">Drafts only you can see, and flyers pinned on the board.</p>
+    </div>
+    <a class="btn btn-gold" href="/flyers/new">Make a flyer</a>
+</div>
+
+{% if flyers %}
+<ul class="flyer-grid">
+    {% for f in flyers %}
+    <li class="mine">
+        {{ flyer_card(f) }}
+        <div class="mine-meta">
+            {% if f.published %}
+            <span class="status status-live">On the board</span>
+            <span>Seen by {{ f.views }}</span>
+            {% else %}
+            <span class="status status-draft">Draft</span>
+            {% endif %}
+            <div class="mine-actions">
+                {% if f.published %}
+                <form method="post" action="/flyers/{{ f.id }}/unpublish"><input type="hidden" name="back" value="mine"><button class="btn btn-ghost btn-small" type="submit">Take down</button></form>
+                {% else %}
+                <form method="post" action="/flyers/{{ f.id }}/publish"><input type="hidden" name="back" value="mine"><button class="btn btn-gold btn-small" type="submit">Publish</button></form>
+                {% endif %}
+                <form method="post" action="/flyers/{{ f.id }}/delete" onsubmit="return confirm('Delete this flyer for good?');"><button class="btn btn-danger btn-small" type="submit">Delete</button></form>
+            </div>
+        </div>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<div class="empty">
+    <p>You haven't made a flyer yet.</p>
+    <p><a class="btn btn-gold" href="/flyers/new">Make your first flyer</a></p>
+</div>
+{% endif %}
+{% endblock %}

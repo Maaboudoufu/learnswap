@@ -1,17 +1,69 @@
 {% extends "base.html" %}
 {% block title %}Matches — LearnSwap{% endblock %}
+{% block nav_matches %}current{% endblock %}
+{% block head %}
+<style>
+    .group { margin-top: 2.5rem; }
+    .group h2 { margin: 0; font-size: 1.625rem; font-stretch: 68%; font-weight: 800; }
+    .group > p { margin: 0.25rem 0 1rem; color: var(--ink-soft); }
+
+    .card .lines { margin: 0.5rem 0 0; padding: 0; list-style: none; font-size: 0.9375rem; }
+    .card .lines li { margin-top: 0.25rem; color: var(--ink-soft); }
+    .card .lines strong { color: var(--ink); }
+    .card .flyer-links { margin-top: 0.75rem; font-size: 0.875rem; }
+    .card .flyer-links a { color: var(--board); }
+    .two-way .card { border-color: var(--board); border-width: 1.5px; }
+    .card h3 { margin: 0; font-size: 1.375rem; font-stretch: 68%; font-weight: 800; }
+</style>
+{% endblock %}
 {% block content %}
+{% macro trade_card(t) %}
+<li class="card">
+    <h3>{{ t.user.username }}</h3>
+    <ul class="lines">
+        {% if t.they_teach %}<li><strong>Can teach you:</strong> {{ t.they_teach | join(", ") }}</li>{% endif %}
+        {% if t.you_teach %}<li><strong>Wants to learn from you:</strong> {{ t.you_teach | join(", ") }}</li>{% endif %}
+    </ul>
+    {% if t.flyers %}
+    <p class="flyer-links">Flyers:
+        {% for f in t.flyers %}<a href="/flyers/{{ f.id }}">{{ f.title }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+    </p>
+    {% endif %}
+</li>
+{% endmacro %}
 <h1>Your matches</h1>
-<p class="sub">People you could trade with: you teach something they want, and they teach something you want.</p>
-<ul class="cards">
-    {% for m in matches %}
-    <li class="card">
-        <h2>{{ m.username }}</h2>
-        <p><strong>Teaches:</strong> {{ m.teach | join(", ") }}</p>
-        <p><strong>Wants:</strong> {{ m.want | join(", ") }}</p>
-    </li>
+<p class="sub">Based on your profile skills and your flyers on the board. Similar names count, so “Calc II” matches “Calculus”.</p>
+
+{% if two_way or they_teach_you or you_teach_them %}
+<section class="group two-way">
+    <h2>Two-way swaps</h2>
+    <p>You can each teach the other something. These are the best trades.</p>
+    {% if two_way %}
+    <ul class="cards">{% for t in two_way %}{{ trade_card(t) }}{% endfor %}</ul>
     {% else %}
-    <p>No matches yet. Add more skills on your profile or browse members to find people to trade with.</p>
-    {% endfor %}
-</ul>
+    <p class="empty">No two-way swaps yet. The people below are halfway there.</p>
+    {% endif %}
+</section>
+
+{% if they_teach_you %}
+<section class="group">
+    <h2>They can teach you</h2>
+    <p>They teach something you want. Check their other skills, you might have something they'd like.</p>
+    <ul class="cards">{% for t in they_teach_you %}{{ trade_card(t) }}{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if you_teach_them %}
+<section class="group">
+    <h2>They want what you teach</h2>
+    <p>They want to learn something you can teach.</p>
+    <ul class="cards">{% for t in you_teach_them %}{{ trade_card(t) }}{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% else %}
+<div class="empty">
+    <p>No matches yet. Add skills to your <a href="/profile">profile</a>, <a href="/flyers/new">pin a flyer</a>, or <a href="/board">browse the board</a>.</p>
+</div>
+{% endif %}
 {% endblock %}

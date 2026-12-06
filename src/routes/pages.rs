@@ -116,12 +116,15 @@ pub async fn matches_page(
     let Some(user) = current_user(&state, &headers) else {
         return Err(Redirect::to("/login"));
     };
-    let matches = state.db.find_matches(&user).unwrap_or_default();
-    let ctx = Ctx {
-        user: Some(user),
-        matches,
-        ..Default::default()
-    };
+    let mut ctx = Ctx::default();
+    for trade in state.db.find_trades(&user).unwrap_or_default() {
+        match (trade.they_teach.is_empty(), trade.you_teach.is_empty()) {
+            (false, false) => ctx.two_way.push(trade),
+            (false, true) => ctx.they_teach_you.push(trade),
+            _ => ctx.you_teach_them.push(trade),
+        }
+    }
+    ctx.user = Some(user);
     Ok(Html(render(&state, "matches.html", ctx)))
 }
 
