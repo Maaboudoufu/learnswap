@@ -15,8 +15,14 @@ frontend build step.
 
 - Create an account, then log in and out.
 - Set up a profile with the skills you can teach and the ones you want to learn.
+- Make flyers for something you can teach or want to learn. Save them as drafts,
+  publish them to the board, take them down or delete them.
+- Browse the board: search, filter by teach/learn, sort, and open any flyer on
+  its own page.
+- Get matched with people where the trade goes both ways, plus people who line
+  up one way. Matching understands similar names, so "Calc II" matches "Calculus".
+- Get alerts when someone posts a flyer that matches your skills, or looks at yours.
 - Browse and search other members.
-- Get matched with people where the trade goes both ways.
 - Everything is saved in a SQLite database (`data/learnswap.db`).
 
 ## Run locally
@@ -39,6 +45,12 @@ Then open <http://localhost:3000>. The port is hard-coded in `src/main.rs` for n
 | `GET /profile` `POST /profile` | View and edit your skills |
 | `GET /members` | Browse and search members |
 | `GET /matches` | See people you can trade with |
+| `GET /board` | All published flyers (`?q=`, `?kind=offer\|request`, `?sort=oldest\|popular\|for-you`) |
+| `GET /flyers/new` `POST /flyers` | Make a flyer (draft or published) |
+| `GET /flyers/{id}` | One flyer |
+| `POST /flyers/{id}/publish` `/unpublish` `/delete` | Owner actions on a flyer |
+| `GET /my-flyers` | Your flyers, drafts included |
+| `GET /notifications` | Your alerts (opening it marks them read) |
 | `GET /static/images/*` | Files from `static/images/` |
 
 Templates get compiled into the binary, so you have to restart the server to see
@@ -48,9 +60,9 @@ template changes.
 
 ```
 src/main.rs        Template setup, routes, server start
-src/models.rs      User type and skill parsing
-src/db.rs          SQLite access (users, sessions, matches)
-src/routes/        Request handlers (pages.rs, auth.rs, health.rs)
+src/models.rs      User, Flyer and Notification types, skill parsing and matching
+src/db.rs          SQLite access (users, sessions, flyers, views, alerts, matches)
+src/routes/        Request handlers (pages.rs, auth.rs, flyers.rs, health.rs)
 templates/         HTML templates
 static/images/     Images
 Dockerfile         Multi-stage build

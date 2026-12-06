@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Alerts — LearnSwap{% endblock %}
+{% block nav_alerts %}current{% endblock %}
+{% block head %}
+<style>
+    .alerts { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+
+    .alerts li { border-bottom: 1px solid var(--line); }
+
+    .alerts a {
+        display: flex;
+        gap: 0.875rem;
+        align-items: baseline;
+        padding: 1rem 0.5rem;
+        text-decoration: none;
+    }
+
+    .alerts a:hover { background: #f8f9fc; }
+
+    .dot { flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; transform: translateY(-0.1rem); }
+    .unread .dot { background: var(--board); }
+    .unread .msg { font-weight: 700; }
+
+    .when { display: block; margin-top: 0.125rem; font-size: 0.8125rem; color: var(--ink-soft); font-weight: 400; }
+</style>
+{% endblock %}
+{% block content %}
+<h1>Alerts</h1>
+<p class="sub">New flyers that match your skills, and students who've looked at yours.</p>
+
+{% if notifications %}
+<ul class="alerts">
+    {% for n in notifications %}
+    <li class="{% if not n.read %}unread{% endif %}">
+        <a href="{{ n.link }}">
+            <span class="dot" aria-hidden="true"></span>
+            <span>
+                <span class="msg">{% if not n.read %}<span class="visually-hidden">New: </span>{% endif %}{{ n.message }}</span>
+                <span class="when">{{ n.created_at }} UTC</span>
+            </span>
+        </a>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<div class="empty">
+    <p>Nothing yet. When someone posts a flyer that matches your skills, it shows up here.</p>
+    <p><a href="/profile">Add skills to your profile</a> or <a href="/flyers/new">make a flyer</a>.</p>
+</div>
+{% endif %}
+{% endblock %}

@@ -15,6 +15,8 @@
             --ink-soft: #4e5a74;
             --line: #e2e6ef;
             --gold: #f4c542;
+            --mint: #bee3b5;
+            --pink: #f6c4d2;
         }
 
         * { box-sizing: border-box; }
@@ -75,7 +77,7 @@
         .btn-blue { background: var(--board); color: #fff; }
         .btn-blue:hover { background: #1c3684; }
 
-        main { padding: 2.5rem 0 4rem; }
+        main.wrap { padding-top: 2.5rem; padding-bottom: 4rem; }
 
         h1 {
             font-size: clamp(2rem, 4.5vw, 2.75rem);
@@ -128,21 +130,197 @@
 
         footer { border-top: 1px solid var(--line); padding: 1.5rem 0 2rem; color: var(--ink-soft); font-size: 0.875rem; }
 
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            white-space: nowrap;
+        }
+
+        /* Wider pages, like the board. Header and footer widen too so they line up */
+        .wide .wrap { max-width: 76rem; }
+
+        .topbar nav a.current { color: #fff; font-weight: 700; }
+
+        .badge {
+            display: inline-block;
+            min-width: 1.25rem;
+            margin-left: 0.25rem;
+            padding: 0 0.375rem;
+            border-radius: 999px;
+            background: var(--gold);
+            color: var(--ink);
+            font-size: 0.75rem;
+            font-weight: 800;
+            line-height: 1.25rem;
+            text-align: center;
+        }
+
+        .page-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 1rem 2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .page-head .sub { margin-bottom: 0; }
+
+        .btn-small { padding: 0.4375rem 0.875rem; font-size: 0.875rem; }
+        .btn-ghost { background: transparent; color: var(--board); box-shadow: inset 0 0 0 1.5px var(--line); }
+        .btn-ghost:hover { background: #f3f5fa; }
+        .btn-danger { background: transparent; color: #8a1f1f; box-shadow: inset 0 0 0 1.5px #f3b4b4; }
+        .btn-danger:hover { background: #fde8e8; }
+
+        .empty {
+            padding: 2.5rem 1.5rem;
+            border: 1.5px dashed var(--line);
+            border-radius: 10px;
+            color: var(--ink-soft);
+            text-align: center;
+        }
+
+        /* Flyers, pinned like the ones on the home page */
+        .flyer-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(14.5rem, 1fr));
+            gap: 2.5rem 1.75rem;
+            margin: 0;
+            padding: 0.75rem 0 0;
+            list-style: none;
+        }
+
+        .flyer {
+            --sheet: var(--mint);
+            position: relative;
+            color: var(--ink);
+            filter: drop-shadow(0 8px 12px rgba(8, 18, 48, 0.22));
+            transform: rotate(var(--tilt, -1deg));
+        }
+
+        .flyer-grid > li:nth-child(3n+2) .flyer { --tilt: 1.25deg; }
+        .flyer-grid > li:nth-child(3n) .flyer { --tilt: -0.5deg; }
+
+        .flyer-mint { --sheet: var(--mint); }
+        .flyer-gold { --sheet: var(--gold); }
+        .flyer-pink { --sheet: var(--pink); }
+        .flyer-white { --sheet: #fff; }
+
+        .flyer .tape {
+            position: absolute;
+            top: -0.75rem;
+            left: 50%;
+            width: 4.5rem;
+            height: 1.375rem;
+            transform: translateX(-50%) rotate(-3deg);
+            background: rgba(255, 251, 232, 0.7);
+            box-shadow: 0 0 0 1px rgba(20, 36, 67, 0.06);
+            z-index: 1;
+        }
+
+        .flyer-body {
+            background: var(--sheet);
+            padding: 1.25rem 1.125rem 1rem;
+            overflow-wrap: anywhere;
+        }
+
+        .flyer-kind {
+            margin: 0 0 0.375rem;
+            font-size: 0.6875rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: rgba(20, 36, 67, 0.7);
+        }
+
+        .flyer-title {
+            margin: 0;
+            font-size: 1.625rem;
+            font-weight: 800;
+            font-stretch: 68%;
+            line-height: 0.95;
+        }
+
+        .flyer-title a { text-decoration: none; }
+        .flyer-title a:hover { text-decoration: underline; }
+        .flyer-title a::after { content: ""; position: absolute; inset: 0; z-index: 2; }
+
+        .flyer-details {
+            margin: 0.5rem 0 0;
+            font-size: 0.875rem;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .flyer-full .flyer-details { display: block; font-size: 1rem; -webkit-line-clamp: unset; line-clamp: unset; }
+
+        .flyer-by { margin: 0.875rem 0 0; font-size: 0.9375rem; font-weight: 700; }
+        .flyer-by small { display: block; font-size: 0.75rem; font-weight: 400; color: rgba(20, 36, 67, 0.7); }
+
+        .match-note {
+            display: inline-block;
+            margin: 0.75rem 0 0;
+            padding: 0.125rem 0.5rem;
+            border-radius: 4px;
+            background: var(--ink);
+            color: #fff;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .tabs { display: flex; }
+
+        .tab {
+            flex: 1;
+            height: 5rem;
+            padding: 0.375rem 0;
+            border-top: 1.5px dashed rgba(20, 36, 67, 0.35);
+            border-left: 1.5px dashed rgba(20, 36, 67, 0.35);
+            background: var(--sheet);
+            font-size: 0.625rem;
+            font-weight: 600;
+            line-height: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            writing-mode: vertical-rl;
+        }
+
+        .tab:first-child { border-left: 0; }
+
+        .flyer-full .tab { height: 6.5rem; font-size: 0.6875rem; }
+
+        @media (max-width: 720px) {
+            .topbar { height: auto; padding: 0.875rem 0; flex-wrap: wrap; }
+            .topbar nav { flex-wrap: wrap; row-gap: 0.5rem; }
+        }
+
         @media (max-width: 560px) {
             .topbar nav { gap: 0.75rem; font-size: 0.8125rem; }
+            .flyer-grid { gap: 2.25rem; }
         }
     </style>
+    {% block head %}{% endblock %}
 </head>
-<body>
+<body class="{% block main_class %}{% endblock %}">
     <div class="topbar-wrap">
         <div class="wrap">
             <header class="topbar">
                 <a href="/" class="logo">LearnSwap</a>
                 <nav>
+                    {# pages light up their own link by filling in its nav_ block with "current" #}
+                    <a href="/board" class="{% block nav_board %}{% endblock %}">Board</a>
                     {% if user %}
-                        <a href="/members">Members</a>
-                        <a href="/matches">Matches</a>
-                        <a href="/profile">{{ user.username }}</a>
+                        <a href="/my-flyers" class="{% block nav_mine %}{% endblock %}">My flyers</a>
+                        <a href="/matches" class="{% block nav_matches %}{% endblock %}">Matches</a>
+                        <a href="/notifications" class="{% block nav_alerts %}{% endblock %}">Alerts{% if unread %}<span class="badge" aria-label="{{ unread }} unread">{{ unread }}</span>{% endif %}</a>
+                        <a href="/profile" class="{% block nav_profile %}{% endblock %}">{{ user.username }}</a>
                         <form method="post" action="/logout"><button type="submit" class="btn btn-outline">Log out</button></form>
                     {% else %}
                         <a href="/members">Members</a>

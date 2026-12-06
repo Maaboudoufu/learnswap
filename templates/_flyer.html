@@ -1,0 +1,18 @@
+{# one flyer. link: the title goes to the flyer's page. full: the big version on its own page #}
+{% macro flyer_card(f, link=true, full=false) %}
+<article class="flyer flyer-{{ f.color }}{% if full %} flyer-full{% endif %}">
+    <span class="tape" aria-hidden="true"></span>
+    <div class="flyer-body">
+        <p class="flyer-kind">{% if f.kind == "offer" %}Can teach{% else %}Wants to learn{% endif %}</p>
+        {% if full %}<h1 class="flyer-title">{% else %}<h2 class="flyer-title">{% endif %}
+            {%- if link %}<a href="/flyers/{{ f.id }}">{{ f.title }}</a>{% else %}{{ f.title }}{% endif -%}
+        {% if full %}</h1>{% else %}</h2>{% endif %}
+        {% if f.details %}<p class="flyer-details">{{ f.details }}</p>{% endif %}
+        <p class="flyer-by"><small>Ask for</small><span class="flyer-who">{{ f.username }}</span></p>
+        {% if f.match_note %}<p class="match-note">{{ f.match_note }}</p>{% endif %}
+    </div>
+    <div class="tabs" aria-hidden="true">
+        {% for _ in range(6) %}<span class="tab">{{ f.tab_label }}</span>{% endfor %}
+    </div>
+</article>
+{% endmacro %}

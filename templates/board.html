@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from "_flyer.html" import flyer_card %}
+{% block title %}Board — LearnSwap{% endblock %}
+{% block nav_board %}current{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block head %}
+<style>
+    .filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 0.75rem;
+        margin: 0 0 1rem;
+        padding: 1rem;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: #f8f9fc;
+    }
+
+    .filters label { font-size: 0.875rem; gap: 0.25rem; }
+    .filters .grow { flex: 1 1 16rem; }
+
+    .filters select {
+        font: inherit;
+        padding: 0.625rem 0.75rem;
+        border: 1.5px solid var(--line);
+        border-radius: 6px;
+        background: #fff;
+    }
+
+    .filters select:focus { outline: 3px solid var(--board); outline-offset: 1px; }
+
+    .count { margin: 0 0 1.5rem; color: var(--ink-soft); font-size: 0.9375rem; }
+    .count a { color: var(--board); }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>The board</h1>
+        <p class="sub">Flyers from students who can teach something, or want to learn it.</p>
+    </div>
+    {% if user %}
+    <a class="btn btn-gold" href="/flyers/new">Make a flyer</a>
+    {% else %}
+    <a class="btn btn-gold" href="/signup">Sign up to post a flyer</a>
+    {% endif %}
+</div>
+
+<form class="filters" method="get" action="/board" role="search">
+    <label class="grow">Search
+        <input name="q" value="{{ q }}" placeholder="Calculus, guitar, a name…">
+    </label>
+    <label>Show
+        <select name="kind">
+            <option value="">All flyers</option>
+            <option value="offer"{% if kind == "offer" %} selected{% endif %}>Can teach</option>
+            <option value="request"{% if kind == "request" %} selected{% endif %}>Wants to learn</option>
+        </select>
+    </label>
+    <label>Sort
+        <select name="sort">
+            <option value="">Newest</option>
+            <option value="oldest"{% if sort == "oldest" %} selected{% endif %}>Oldest</option>
+            <option value="popular"{% if sort == "popular" %} selected{% endif %}>Most viewed</option>
+            {% if user %}<option value="for-you"{% if sort == "for-you" %} selected{% endif %}>Matches you first</option>{% endif %}
+        </select>
+    </label>
+    <button class="btn btn-blue" type="submit">Apply</button>
+</form>
+
+<p class="count">
+    {{ flyers | length }} flyer{% if flyers | length != 1 %}s{% endif %}
+    {% if q or kind %} · <a href="/board">Clear filters</a>{% endif %}
+    · <a href="/members">Browse members instead</a>
+</p>
+
+{% if flyers %}
+<ul class="flyer-grid">
+    {% for f in flyers %}
+    <li>{{ flyer_card(f) }}</li>
+    {% endfor %}
+</ul>
+{% else %}
+<div class="empty">
+    {% if q or kind %}
+    <p>No flyers match that. Try a shorter word, or <a href="/board">clear the filters</a>.</p>
+    {% else %}
+    <p>The board is empty. {% if user %}<a href="/flyers/new">Pin the first flyer.</a>{% else %}<a href="/signup">Sign up</a> and pin the first flyer.{% endif %}</p>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}
