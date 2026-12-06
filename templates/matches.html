@@ -19,7 +19,7 @@
 {% block content %}
 {% macro trade_card(t) %}
 <li class="card">
-    <h3>{{ t.user.username }}</h3>
+    <h3><a href="/u/{{ t.user.username }}">{{ t.user.username }}</a></h3>
     <ul class="lines">
         {% if t.they_teach %}<li><strong>Can teach you:</strong> {{ t.they_teach | join(", ") }}</li>{% endif %}
         {% if t.you_teach %}<li><strong>Wants to learn from you:</strong> {{ t.you_teach | join(", ") }}</li>{% endif %}

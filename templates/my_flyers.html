@@ -59,6 +59,7 @@
                 {% else %}
                 <form method="post" action="/flyers/{{ f.id }}/publish"><input type="hidden" name="back" value="mine"><button class="btn btn-gold btn-small" type="submit">Publish</button></form>
                 {% endif %}
+                <a class="btn btn-ghost btn-small" href="/flyers/{{ f.id }}/edit">Edit</a>
                 <form method="post" action="/flyers/{{ f.id }}/delete" onsubmit="return confirm('Delete this flyer for good?');"><button class="btn btn-danger btn-small" type="submit">Delete</button></form>
             </div>
         </div>

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ partner.username }} — Messages — LearnSwap{% endblock %}
+{% block nav_messages %}current{% endblock %}
+{% block head %}
+<style>
+    .back { display: inline-block; margin-bottom: 1.25rem; color: var(--board); font-size: 0.9375rem; }
+
+    .thread-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1.5rem; }
+    .thread-head h1 { margin: 0; }
+    .thread-head h1 a { text-decoration: none; }
+    .thread-head h1 a:hover { text-decoration: underline; }
+    .thread-links { display: flex; gap: 1rem; font-size: 0.9375rem; }
+    .thread-links a { color: var(--board); }
+    .thread-links a.report { color: #8a1f1f; }
+
+    .thread {
+        display: flex;
+        flex-direction: column;
+        gap: 0.625rem;
+        margin: 1.5rem 0 0;
+        padding: 1.25rem 0;
+        list-style: none;
+        border-top: 1px solid var(--line);
+    }
+
+    .bubble { max-width: min(34rem, 85%); }
+    .bubble p {
+        margin: 0;
+        padding: 0.625rem 0.875rem;
+        border-radius: 12px 12px 12px 4px;
+        background: #f1f3f9;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .bubble.mine { align-self: flex-end; }
+    .bubble.mine p { background: var(--board); color: #fff; border-radius: 12px 12px 4px 12px; }
+    .bubble .when { display: block; margin-top: 0.25rem; font-size: 0.75rem; color: var(--ink-soft); }
+    .bubble.mine .when { text-align: right; }
+
+    .send { display: flex; flex-direction: column; gap: 0.625rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+    .send button { align-self: flex-start; }
+</style>
+{% endblock %}
+{% block content %}
+<a class="back" href="/messages">← All messages</a>
+<div class="thread-head">
+    <h1><a href="/u/{{ partner.username }}">{{ partner.username }}</a></h1>
+    <div class="thread-links">
+        <a href="/u/{{ partner.username }}">Profile and reviews</a>
+        <a class="report" href="/u/{{ partner.username }}/report">Report</a>
+    </div>
+</div>
+
+{% if messages %}
+<ol class="thread" aria-label="Conversation with {{ partner.username }}">
+    {% for m in messages %}
+    <li class="bubble{% if m.mine %} mine{% endif %}"{% if loop.last %} id="latest"{% endif %}>
+        <span class="visually-hidden">{% if m.mine %}You{% else %}{{ m.sender }}{% endif %} said:</span>
+        <p>{{ m.body }}</p>
+        <span class="when">{{ m.created_at[:16] }} UTC</span>
+    </li>
+    {% endfor %}
+</ol>
+{% else %}
+<p class="sub" style="margin-top: 1.5rem">No messages yet. Say hi, ask what they'd like to learn, or suggest a trade.</p>
+{% endif %}
+
+<form class="send" method="post" action="/messages/{{ partner.username }}">
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <label for="body" class="visually-hidden">Message {{ partner.username }}</label>
+    <textarea id="body" name="body" rows="3" maxlength="1000" required placeholder="Message {{ partner.username }}…">{{ note }}</textarea>
+    <button class="btn btn-gold" type="submit">Send</button>
+</form>
+{% endblock %}

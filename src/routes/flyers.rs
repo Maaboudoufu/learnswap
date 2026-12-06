@@ -86,13 +86,18 @@ pub async fn flyer_page(
     Path(id): Path<i64>,
 ) -> Response {
     let user = current_user(&state, &headers);
+    show_flyer(&state, user, id, StatusCode::OK, Ctx::default())
+}
+
+// build the flyer page. `form` carries a swap form error and what was typed, if any
+pub fn show_flyer(state: &AppState, user: Option<User>, id: i64, status: StatusCode, form: Ctx) -> Response {
     let flyer = state.db.flyer_by_id(id).unwrap_or(None);
     let is_owner = matches!((&flyer, &user), (Some(f), Some(u)) if f.user_id == u.id);
 
     // drafts are only visible to the person who made them
     let Some(mut flyer) = flyer.filter(|f| f.published || is_owner) else {
         let ctx = Ctx { user, ..Default::default() };
-        return (StatusCode::NOT_FOUND, Html(render(&state, "flyer.html", ctx))).into_response();
+        return (StatusCode::NOT_FOUND, Html(render(state, "flyer.html", ctx))).into_response();
     };
 
     // count the view, and tell the owner the first time someone finds it
@@ -113,15 +118,44 @@ pub async fn flyer_page(
         .filter(|f| f.user_id == flyer.user_id && f.id != flyer.id)
         .collect();
 
+    let mut ctx = Ctx { is_owner, ..form };
     if let Some(u) = &user {
         let sets = state.db.skill_sets().unwrap_or_default();
         let (teach, want) = sets.get(&u.id).cloned().unwrap_or_default();
         note_matches(std::slice::from_mut(&mut flyer), u, &teach, &want);
         note_matches(&mut more, u, &teach, &want);
+
+        if is_owner {
+            ctx.pending = state.db.pending_count_for_flyer(flyer.id).unwrap_or(0);
+        } else {
+            ctx.swap = state.db.open_swap_for(flyer.id, u.id).unwrap_or(None);
+            // the side of the swap the flyer doesn't fix: what you'd teach for an offer,
+            // what you'd learn from them for a request
+            let (theirs_teach, theirs_want) = sets.get(&flyer.user_id).cloned().unwrap_or_default();
+            ctx.options = if flyer.kind == "offer" {
+                swap_options(&teach, &theirs_want)
+            } else {
+                swap_options(&theirs_teach, &want)
+            };
+        }
     }
 
-    let ctx = Ctx { user, flyer: Some(flyer), flyers: more, is_owner, ..Default::default() };
-    Html(render(&state, "flyer.html", ctx)).into_response()
+    ctx.user = user;
+    ctx.flyer = Some(flyer);
+    ctx.flyers = more;
+    (status, Html(render(state, "flyer.html", ctx))).into_response()
+}
+
+// skills for the "in return" dropdown, with ones the other side is looking for first, no repeats
+fn swap_options(skills: &[String], wanted: &[String]) -> Vec<String> {
+    let mut seen = std::collections::HashSet::new();
+    let mut options: Vec<String> = skills
+        .iter()
+        .filter(|s| seen.insert(s.to_lowercase()))
+        .cloned()
+        .collect();
+    options.sort_by_key(|s| !wanted.iter().any(|w| skills_match(s, w)));
+    options
 }
 
 // the make-a-flyer form
@@ -162,25 +196,14 @@ pub async fn create_flyer(
     let Some(user) = current_user(&state, &headers) else {
         return Redirect::to("/login").into_response();
     };
-    let title = form.title.trim().to_string();
-    let details = form.details.trim().to_string();
-    let kind = if FLYER_KINDS.contains(&form.kind.as_str()) { form.kind } else { "offer".to_string() };
-    let color = if FLYER_COLORS.contains(&form.color.as_str()) { form.color } else { "mint".to_string() };
-
-    let error = if title.chars().count() < 2 {
-        Some(format!("Give your flyer a title (2 to {MAX_TITLE} characters)."))
-    } else if title.chars().count() > MAX_TITLE {
-        Some(format!("Keep the title under {MAX_TITLE} characters."))
-    } else if details.chars().count() > MAX_DETAILS {
-        Some(format!("Keep the details under {MAX_DETAILS} characters."))
-    } else {
-        None
+    let base = Flyer { username: user.username.clone(), ..Default::default() };
+    let Flyer { kind, title, details, color, .. } = match check_flyer(&form, base) {
+        Ok(flyer) => flyer,
+        Err((flyer, error)) => {
+            let ctx = Ctx { user: Some(user), flyer: Some(flyer), error: Some(error), ..Default::default() };
+            return (StatusCode::BAD_REQUEST, Html(render(&state, "flyer_new.html", ctx))).into_response();
+        }
     };
-    if let Some(error) = error {
-        let flyer = Flyer { kind, title, details, color, username: user.username.clone(), ..Default::default() };
-        let ctx = Ctx { user: Some(user), flyer: Some(flyer), error: Some(error), ..Default::default() };
-        return (StatusCode::BAD_REQUEST, Html(render(&state, "flyer_new.html", ctx))).into_response();
-    }
 
     let id = match state.db.create_flyer(user.id, &kind, &title, &details, &color) {
         Ok(id) => id,
@@ -190,6 +213,69 @@ pub async fn create_flyer(
         publish_and_notify(&state, id, &user);
     }
     Redirect::to(&format!("/flyers/{id}")).into_response()
+}
+
+// clean up and check what was typed into the flyer form. `base` keeps the id and owner.
+// Err gives the flyer back as typed, with what's wrong
+fn check_flyer(form: &FlyerForm, base: Flyer) -> Result<Flyer, (Flyer, String)> {
+    let flyer = Flyer {
+        title: form.title.trim().to_string(),
+        details: form.details.trim().to_string(),
+        kind: if FLYER_KINDS.contains(&form.kind.as_str()) { form.kind.clone() } else { "offer".to_string() },
+        color: if FLYER_COLORS.contains(&form.color.as_str()) { form.color.clone() } else { "mint".to_string() },
+        ..base
+    };
+    let error = if flyer.title.chars().count() < 2 {
+        Some(format!("Give your flyer a title (2 to {MAX_TITLE} characters)."))
+    } else if flyer.title.chars().count() > MAX_TITLE {
+        Some(format!("Keep the title under {MAX_TITLE} characters."))
+    } else if flyer.details.chars().count() > MAX_DETAILS {
+        Some(format!("Keep the details under {MAX_DETAILS} characters."))
+    } else {
+        None
+    };
+    match error {
+        Some(error) => Err((flyer, error)),
+        None => Ok(flyer),
+    }
+}
+
+// the edit form, filled in with the flyer as it is now. only the owner gets it
+pub async fn edit_flyer_page(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<i64>) -> Response {
+    let Some(user) = current_user(&state, &headers) else {
+        return Redirect::to("/login").into_response();
+    };
+    let Some(flyer) = state.db.flyer_by_id(id).unwrap_or(None).filter(|f| f.user_id == user.id) else {
+        return (StatusCode::NOT_FOUND, "flyer not found").into_response();
+    };
+    let ctx = Ctx { user: Some(user), flyer: Some(flyer), ..Default::default() };
+    Html(render(&state, "flyer_new.html", ctx)).into_response()
+}
+
+// save changes to a flyer. it stays on the board (or stays a draft), and nobody gets re-alerted
+pub async fn edit_flyer(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<i64>,
+    Form(form): Form<FlyerForm>,
+) -> Response {
+    let Some(user) = current_user(&state, &headers) else {
+        return Redirect::to("/login").into_response();
+    };
+    let Some(current) = state.db.flyer_by_id(id).unwrap_or(None).filter(|f| f.user_id == user.id) else {
+        return (StatusCode::NOT_FOUND, "flyer not found").into_response();
+    };
+    let flyer = match check_flyer(&form, current) {
+        Ok(flyer) => flyer,
+        Err((flyer, error)) => {
+            let ctx = Ctx { user: Some(user), flyer: Some(flyer), error: Some(error), ..Default::default() };
+            return (StatusCode::BAD_REQUEST, Html(render(&state, "flyer_new.html", ctx))).into_response();
+        }
+    };
+    match state.db.update_flyer(id, user.id, &flyer.kind, &flyer.title, &flyer.details, &flyer.color) {
+        Ok(true) => Redirect::to(&format!("/flyers/{id}")).into_response(),
+        _ => (StatusCode::INTERNAL_SERVER_ERROR, "could not save the flyer, try again").into_response(),
+    }
 }
 
 // put a flyer up, and the first time it goes up tell everyone it matches

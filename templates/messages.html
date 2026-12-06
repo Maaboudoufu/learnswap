@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Messages — LearnSwap{% endblock %}
+{% block nav_messages %}current{% endblock %}
+{% block head %}
+<style>
+    .inbox { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+    .inbox li { border-bottom: 1px solid var(--line); }
+
+    .inbox a {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.125rem 1rem;
+        padding: 1rem 0.5rem;
+        text-decoration: none;
+    }
+
+    .inbox a:hover { background: #f8f9fc; }
+    .inbox .name { font-weight: 700; font-size: 1.0625rem; }
+    .inbox .last { grid-column: 1 / -1; color: var(--ink-soft); font-size: 0.9375rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .inbox .unread .last { color: var(--ink); font-weight: 600; }
+    .inbox .when { font-size: 0.8125rem; color: var(--ink-soft); }
+</style>
+{% endblock %}
+{% block content %}
+<h1>Messages</h1>
+<p class="sub">Talk before you swap: work out what to trade, or share a meeting link. To start a conversation, press “Message” on someone's flyer, profile or swap.</p>
+
+{% if conversations %}
+<ul class="inbox">
+    {% for c in conversations %}
+    <li class="{% if c.unread %}unread{% endif %}">
+        <a href="/messages/{{ c.username }}#latest">
+            <span class="name">{{ c.username }}{% if c.unread %}<span class="badge" aria-label="{{ c.unread }} unread">{{ c.unread }}</span>{% endif %}</span>
+            <span class="when">{{ c.last_at[:16] }} UTC</span>
+            <span class="last">{% if c.last_mine %}You: {% endif %}{{ c.last }}</span>
+        </a>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<div class="empty">
+    <p>No messages yet. Find someone on the board or in your matches and say hi.</p>
+    <p><a class="btn btn-blue" href="/board">Browse the board</a></p>
+</div>
+{% endif %}
+{% endblock %}

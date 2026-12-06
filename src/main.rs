@@ -37,6 +37,12 @@ async fn main() {
         ("flyer_new.html", include_str!("../templates/flyer_new.html")),
         ("my_flyers.html", include_str!("../templates/my_flyers.html")),
         ("notifications.html", include_str!("../templates/notifications.html")),
+        ("swaps.html", include_str!("../templates/swaps.html")),
+        ("user.html", include_str!("../templates/user.html")),
+        ("messages.html", include_str!("../templates/messages.html")),
+        ("thread.html", include_str!("../templates/thread.html")),
+        ("report_new.html", include_str!("../templates/report_new.html")),
+        ("reports.html", include_str!("../templates/reports.html")),
     ] {
         env.add_template(name, src).unwrap();
     }
@@ -68,6 +74,22 @@ async fn main() {
         .route("/flyers/{id}/delete", post(routes::flyers::delete_flyer))
         .route("/my-flyers", get(routes::flyers::my_flyers_page))
         .route("/notifications", get(routes::flyers::notifications_page))
+        .route("/flyers/{id}/swap", post(routes::swaps::create_swap))
+        .route("/swaps", get(routes::swaps::swaps_page))
+        .route("/swaps/{id}/accept", post(routes::swaps::accept_swap))
+        .route("/swaps/{id}/decline", post(routes::swaps::decline_swap))
+        .route("/swaps/{id}/cancel", post(routes::swaps::cancel_swap))
+        .route("/swaps/{id}/schedule", post(routes::swaps::schedule_swap))
+        .route("/swaps/{id}/confirm", post(routes::swaps::confirm_swap))
+        .route("/swaps/{id}/complete", post(routes::swaps::complete_swap))
+        .route("/swaps/{id}/review", post(routes::swaps::review_swap))
+        .route("/u/{username}", get(routes::pages::user_page))
+        .route("/u/{username}/report", get(routes::messages::report_page).post(routes::messages::create_report))
+        .route("/reports", get(routes::messages::reports_page))
+        .route("/reports/{id}", get(routes::messages::report_detail))
+        .route("/messages", get(routes::messages::inbox_page))
+        .route("/messages/{username}", get(routes::messages::thread_page).post(routes::messages::send_message))
+        .route("/flyers/{id}/edit", get(routes::flyers::edit_flyer_page).post(routes::flyers::edit_flyer))
         .nest_service("/static/images", ServeDir::new("./static/images"))
         .with_state(state);
 

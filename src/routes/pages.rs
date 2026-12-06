@@ -140,3 +140,34 @@ pub fn render_error_page(state: &AppState, template: &str, user: Option<crate::m
     };
     Html(render(state, template, ctx))
 }
+
+// someone's public page: what they teach and want, their flyers, and their reviews
+pub async fn user_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    axum::extract::Path(username): axum::extract::Path<String>,
+) -> axum::response::Response {
+    use axum::response::IntoResponse;
+    let user = current_user(&state, &headers);
+    let Some(profile) = state.db.find_user_by_username(&username).unwrap_or(None) else {
+        let ctx = Ctx { user, ..Default::default() };
+        return (axum::http::StatusCode::NOT_FOUND, Html(render(&state, "user.html", ctx))).into_response();
+    };
+    let flyers = state
+        .db
+        .flyers_by_user(profile.id)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|f| f.published)
+        .collect();
+    let reviews = state.db.reviews_for(profile.id).unwrap_or_default();
+    let rating = if reviews.is_empty() {
+        0.0
+    } else {
+        reviews.iter().map(|r| r.stars as f64).sum::<f64>() / reviews.len() as f64
+    };
+    let swaps_done = state.db.completed_count(profile.id).unwrap_or(0);
+    let is_owner = user.as_ref().is_some_and(|u| u.id == profile.id);
+    let ctx = Ctx { user, profile: Some(profile), flyers, reviews, rating, swaps_done, is_owner, ..Default::default() };
+    Html(render(&state, "user.html", ctx)).into_response()
+}

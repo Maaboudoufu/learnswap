@@ -111,6 +111,18 @@
             width: 100%;
         }
 
+        select {
+            font: inherit;
+            padding: 0.625rem 0.75rem;
+            border: 1.5px solid var(--line);
+            border-radius: 6px;
+            width: 100%;
+            background: #fff;
+            color: inherit;
+        }
+
+        select:focus { outline: 3px solid var(--board); outline-offset: 1px; border-color: var(--board); }
+
         input:focus, textarea:focus { outline: 3px solid var(--board); outline-offset: 1px; border-color: var(--board); }
 
         .search-form { display: flex; gap: 0.75rem; margin: 0 0 1.5rem; }
@@ -319,6 +331,8 @@
                     {% if user %}
                         <a href="/my-flyers" class="{% block nav_mine %}{% endblock %}">My flyers</a>
                         <a href="/matches" class="{% block nav_matches %}{% endblock %}">Matches</a>
+                        <a href="/swaps" class="{% block nav_swaps %}{% endblock %}">Swaps{% if waiting %}<span class="badge" aria-label="{{ waiting }} need your answer">{{ waiting }}</span>{% endif %}</a>
+                        <a href="/messages" class="{% block nav_messages %}{% endblock %}">Messages{% if unread_messages %}<span class="badge" aria-label="{{ unread_messages }} unread">{{ unread_messages }}</span>{% endif %}</a>
                         <a href="/notifications" class="{% block nav_alerts %}{% endblock %}">Alerts{% if unread %}<span class="badge" aria-label="{{ unread }} unread">{{ unread }}</span>{% endif %}</a>
                         <a href="/profile" class="{% block nav_profile %}{% endblock %}">{{ user.username }}</a>
                         <form method="post" action="/logout"><button type="submit" class="btn btn-outline">Log out</button></form>
