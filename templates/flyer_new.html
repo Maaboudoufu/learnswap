@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_flyer.html" import flyer_card %}
-{% block title %}Make a flyer — LearnSwap{% endblock %}
+{% block title %}{% if flyer.id %}Edit flyer{% else %}Make a flyer{% endif %} — LearnSwap{% endblock %}
 {% block nav_mine %}current{% endblock %}
 {% block main_class %}wide{% endblock %}
 {% block head %}
@@ -52,12 +52,12 @@
 </style>
 {% endblock %}
 {% block content %}
-<h1>Make a flyer</h1>
-<p class="sub">Say what you can teach or what you want to learn. Save it as a draft, or publish it straight to the board.</p>
+<h1>{% if flyer.id %}Edit your flyer{% else %}Make a flyer{% endif %}</h1>
+<p class="sub">{% if flyer.id %}Fix a typo or change the details. {% if flyer.published %}It stays on the board while you edit, and people who already asked to swap keep their requests.{% else %}It stays a draft until you publish it.{% endif %}{% else %}Say what you can teach or what you want to learn. Save it as a draft, or publish it straight to the board.{% endif %}</p>
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
 
 <div class="maker">
-    <form class="stacked" method="post" action="/flyers" id="flyer-form">
+    <form class="stacked" method="post" action="{% if flyer.id %}/flyers/{{ flyer.id }}/edit{% else %}/flyers{% endif %}" id="flyer-form">
         <fieldset>
             <legend>This flyer is for</legend>
             <div class="choice">
@@ -85,8 +85,13 @@
         </fieldset>
 
         <div class="buttons">
+            {% if flyer.id %}
+            <button class="btn btn-gold" type="submit" name="action" value="save">Save changes</button>
+            <a class="btn btn-ghost" href="/flyers/{{ flyer.id }}">Cancel</a>
+            {% else %}
             <button class="btn btn-gold" type="submit" name="action" value="publish">Publish to the board</button>
             <button class="btn btn-ghost" type="submit" name="action" value="draft">Save as draft</button>
+            {% endif %}
         </div>
     </form>
 

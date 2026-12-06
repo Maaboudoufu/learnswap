@@ -10,7 +10,7 @@
 <ul class="cards">
     {% for m in members %}
     <li class="card">
-        <h2>{{ m.username }}</h2>
+        <h2><a href="/u/{{ m.username }}">{{ m.username }}</a></h2>
         <p><strong>Teaches:</strong> {{ m.teach | join(", ") }}</p>
         <p><strong>Wants:</strong> {{ m.want | join(", ") }}</p>
     </li>

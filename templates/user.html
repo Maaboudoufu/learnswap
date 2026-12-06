@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "_flyer.html" import flyer_card %}
+{% block title %}{% if profile %}{{ profile.username }}{% else %}Member not found{% endif %} — LearnSwap{% endblock %}
+{% block nav_profile %}{% if is_owner %}current{% endif %}{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block head %}
+<style>
+    .who { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 2rem; }
+    .who h1 { margin: 0; }
+    .who-actions { display: flex; gap: 0.625rem; }
+    .score { margin: 0.5rem 0 0; color: var(--ink-soft); }
+    .score strong { color: var(--ink); }
+    .gold { color: #b8860b; letter-spacing: 0.05em; }
+    .hint { color: var(--ink-soft); }
+
+    .skills { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.25rem; margin-top: 2rem; }
+    .skills h2, .section h2 { margin: 0 0 0.5rem; font-size: 1.375rem; font-stretch: 68%; font-weight: 800; }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+    .chips li { padding: 0.25rem 0.75rem; border-radius: 999px; background: #f1f3f9; font-size: 0.9375rem; }
+    .chips.teach li { background: #e3f3df; }
+
+    .section { margin-top: 3rem; }
+    .section h2 { font-size: 1.75rem; margin-bottom: 1.25rem; }
+
+    .reviews { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; max-width: 48rem; }
+    .reviews li { padding: 1rem 1.25rem; border: 1px solid var(--line); border-radius: 10px; }
+    .reviews p { margin: 0.375rem 0 0; }
+    .reviews .meta { font-size: 0.875rem; color: var(--ink-soft); }
+    .reviews .meta a { color: var(--board); }
+</style>
+{% endblock %}
+{% block content %}
+{% macro stars(n) %}<span class="gold" aria-hidden="true">{% for i in range(1, 6) %}{% if i <= n %}★{% else %}☆{% endif %}{% endfor %}</span>{% endmacro %}
+
+{% if profile %}
+<div class="who">
+    <div>
+        <h1>{{ profile.username }}</h1>
+        <p class="score">
+            {% if reviews %}
+            {{ stars(rating | round) }} <strong>{{ rating | round(1) }}</strong> from {{ reviews | length }} review{% if reviews | length != 1 %}s{% endif %} ·
+            {% endif %}
+            {{ swaps_done }} swap{% if swaps_done != 1 %}s{% endif %} completed
+        </p>
+    </div>
+    {% if is_owner %}<a class="btn btn-ghost" href="/profile">Edit your skills</a>
+    {% elif user %}<div class="who-actions">
+        <a class="btn btn-blue" href="/messages/{{ profile.username }}">Message</a>
+        <a class="btn btn-danger" href="/u/{{ profile.username }}/report">Report</a>
+    </div>{% endif %}
+</div>
+
+<div class="skills">
+    <section>
+        <h2>Can teach</h2>
+        {% if profile.teach %}<ul class="chips teach">{% for s in profile.teach %}<li>{{ s }}</li>{% endfor %}</ul>
+        {% else %}<p class="hint">Nothing listed yet.</p>{% endif %}
+    </section>
+    <section>
+        <h2>Wants to learn</h2>
+        {% if profile.want %}<ul class="chips">{% for s in profile.want %}<li>{{ s }}</li>{% endfor %}</ul>
+        {% else %}<p class="hint">Nothing listed yet.</p>{% endif %}
+    </section>
+</div>
+
+<section class="section">
+    <h2>Flyers on the board</h2>
+    {% if flyers %}
+    <ul class="flyer-grid">{% for f in flyers %}<li>{{ flyer_card(f) }}</li>{% endfor %}</ul>
+    {% else %}
+    <div class="empty"><p>{% if is_owner %}You don't have any flyers up. <a href="/flyers/new">Make one</a>{% else %}No flyers up right now.{% endif %}</p></div>
+    {% endif %}
+</section>
+
+<section class="section" id="reviews">
+    <h2>Reviews</h2>
+    {% if reviews %}
+    <ul class="reviews">
+        {% for r in reviews %}
+        <li>
+            {{ stars(r.stars) }} <span class="visually-hidden">{{ r.stars }} out of 5 stars</span>
+            {% if r.comment %}<p>“{{ r.comment }}”</p>{% endif %}
+            <p class="meta"><a href="/u/{{ r.reviewer }}">{{ r.reviewer }}</a> learned {{ r.skill }} · {{ r.created_at[:10] }}</p>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty"><p>No reviews yet. Reviews show up here after a completed swap.</p></div>
+    {% endif %}
+</section>
+{% else %}
+<h1>Member not found</h1>
+<p class="sub">There's no one with that username.</p>
+<p><a class="btn btn-blue" href="/members">Browse members</a></p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Your reports — LearnSwap{% endblock %}
+{% block head %}
+<style>
+    .sent {
+        margin: 0 0 2rem;
+        padding: 1.25rem 1.5rem;
+        border: 1.5px solid #22543d;
+        border-radius: 10px;
+        background: #f2f9f0;
+    }
+    .sent h2 { margin: 0 0 0.5rem; font-size: 1.5rem; font-stretch: 68%; font-weight: 800; }
+    .sent dl { display: grid; grid-template-columns: auto 1fr; gap: 0.375rem 1.25rem; margin: 0.75rem 0 0; }
+    .sent dt { font-weight: 700; }
+    .sent dd { margin: 0; }
+    .sent p { margin: 0.75rem 0 0; color: var(--ink-soft); }
+
+    .report-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+    .report-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 1rem; padding: 1rem 0.5rem; border-bottom: 1px solid var(--line); }
+    .report-list .what { font-weight: 700; }
+    .report-list .details { grid-column: 1 / -1; color: var(--ink-soft); font-size: 0.9375rem; }
+    .report-list .when { font-size: 0.8125rem; color: var(--ink-soft); }
+    .report-list .current { background: #f8f9fc; }
+
+    .status { display: inline-block; padding: 0.0625rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: #fdf3d3; color: #6b4e00; }
+</style>
+{% endblock %}
+{% block content %}
+<h1>Your reports</h1>
+<p class="sub">Reports you've sent about other members. Only you can see these.</p>
+
+{% if report %}
+<section class="sent" role="status">
+    <h2>Report #{{ report.id }} sent</h2>
+    <dl>
+        <dt>Report ID</dt><dd>#{{ report.id }}</dd>
+        <dt>Status</dt><dd><span class="status">{{ report.status | capitalize }}</span></dd>
+        <dt>About</dt><dd><a href="/u/{{ report.reported }}">{{ report.reported }}</a></dd>
+        <dt>Reason</dt><dd>{{ report.category_label }}</dd>
+    </dl>
+    <p>Thanks for telling us. Keep the report ID if you need to follow up.</p>
+</section>
+{% endif %}
+
+{% if reports %}
+<ul class="report-list">
+    {% for r in reports %}
+    <li{% if report and report.id == r.id %} class="current"{% endif %}>
+        <span class="what">#{{ r.id }} · {{ r.category_label }} · <a href="/u/{{ r.reported }}">{{ r.reported }}</a></span>
+        <span><span class="status">{{ r.status | capitalize }}</span></span>
+        <span class="details">{{ r.details }}</span>
+        <span class="when">{{ r.created_at[:16] }} UTC</span>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<div class="empty"><p>You haven't reported anyone. To report someone, open their profile and press “Report”.</p></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Report {{ profile.username }} — LearnSwap{% endblock %}
+{% block head %}
+<style>
+    .back { display: inline-block; margin-bottom: 1.25rem; color: var(--board); font-size: 0.9375rem; }
+    fieldset { margin: 0; padding: 0; border: 0; }
+    legend { margin-bottom: 0.5rem; padding: 0; font-weight: 600; }
+    .reasons { display: grid; gap: 0.5rem; }
+    .reasons label {
+        flex-direction: row;
+        align-items: center;
+        gap: 0.625rem;
+        padding: 0.625rem 0.875rem;
+        border: 1.5px solid var(--line);
+        border-radius: 6px;
+        font-weight: 500;
+        cursor: pointer;
+    }
+    .reasons label:has(input:checked) { border-color: #8a1f1f; background: #fdf3f3; }
+    .reasons input { width: auto; accent-color: #8a1f1f; }
+    .hint { font-size: 0.8125rem; font-weight: 400; color: var(--ink-soft); }
+</style>
+{% endblock %}
+{% block content %}
+<a class="back" href="/u/{{ profile.username }}">← Back to {{ profile.username }}</a>
+<h1>Report {{ profile.username }}</h1>
+<p class="sub">Tell us what happened. {{ profile.username }} won't see who reported them. If you're in danger, contact campus police first.</p>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+<form class="stacked" method="post" action="/u/{{ profile.username }}/report">
+    <fieldset>
+        <legend>What happened?</legend>
+        <div class="reasons">
+            {% for c in categories %}
+            <label><input type="radio" name="category" value="{{ c[0] }}" required{% if report.category == c[0] %} checked{% endif %}> {{ c[1] }}</label>
+            {% endfor %}
+        </div>
+    </fieldset>
+    <label>Describe it
+        <textarea name="details" rows="5" required minlength="5" maxlength="1000" placeholder="What happened, and when? Include anything that would help us look into it.">{{ report.details }}</textarea>
+        <span class="hint">5 to 1,000 characters.</span>
+    </label>
+    <div><button class="btn btn-danger" type="submit">Send report</button></div>
+</form>
+{% endblock %}

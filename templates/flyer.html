@@ -40,6 +40,16 @@
     .more { margin-top: 4rem; }
     .more h2 { font-size: 1.75rem; font-stretch: 68%; font-weight: 800; margin: 0 0 1.25rem; }
 
+    .status-wait { background: #fdf3d3; color: #6b4e00; }
+
+    .swap-form { margin-top: 1rem; max-width: none; }
+    .swap-form .fixed { margin: 0; color: var(--ink); }
+    .swap-form .hint { margin: -0.5rem 0 0; font-size: 0.8125rem; }
+    .hint { font-weight: 400; color: var(--ink-soft); font-size: 0.8125rem; }
+
+    /* the tabs are just for fun here: click one and it drops off */
+    .flyer-page .tab { cursor: pointer; }
+
     @media (max-width: 760px) {
         .flyer-page { grid-template-columns: 1fr; gap: 2.5rem; }
     }
@@ -59,6 +69,7 @@
             {% if flyer.published %}
             <span class="status status-live">On the board</span>
             <p>Seen by {{ flyer.views }} student{% if flyer.views != 1 %}s{% endif %} so far.</p>
+            {% if pending %}<p><a href="/swaps"><strong>{{ pending }} swap request{% if pending != 1 %}s{% endif %}</strong> waiting for your answer.</a></p>{% endif %}
             {% else %}
             <span class="status status-draft">Draft</span>
             <p>Only you can see this. Publish it to pin it on the board. The first time it goes up, students whose skills match get an alert.</p>
@@ -69,21 +80,90 @@
                 {% else %}
                 <form method="post" action="/flyers/{{ flyer.id }}/publish"><button class="btn btn-gold" type="submit">Publish</button></form>
                 {% endif %}
+                <a class="btn btn-ghost" href="/flyers/{{ flyer.id }}/edit">Edit</a>
                 <form method="post" action="/flyers/{{ flyer.id }}/delete" onsubmit="return confirm('Delete this flyer for good?');"><button class="btn btn-danger" type="submit">Delete</button></form>
             </div>
         </section>
         {% else %}
         <section class="panel">
-            <h2>Posted by {{ flyer.username }}</h2>
+            <h2>Posted by <a href="/u/{{ flyer.username }}">{{ flyer.username }}</a></h2>
             {% if flyer.match_note %}
             <p><strong>{{ flyer.match_note }}.</strong> {% if flyer.kind == "offer" %}This could be your next swap.{% else %}You could teach them.{% endif %}</p>
-            {% elif user %}
-            <p>This doesn't match your skills yet. You can still reach out once swap requests open.</p>
-            {% else %}
+            {% endif %}
+            {% if user and not flyer.match_note %}
+            <p>No match with your skills yet, but you can still ask. Offer anything, even if it's not on your profile.</p>
+            {% elif not user %}
             <p><a href="/login">Log in</a> to see if this flyer matches your skills.</p>
             {% endif %}
-            <p>Tearing off a tab to ask for a swap is coming in the next update.</p>
+            {% if user %}
+            <div class="actions">
+                <a class="btn btn-ghost btn-small" href="/messages/{{ flyer.username }}">Message {{ flyer.username }}</a>
+                <a class="btn btn-ghost btn-small" href="/u/{{ flyer.username }}">See profile and reviews</a>
+            </div>
+            {% endif %}
         </section>
+
+        {% if not user %}
+        <section class="panel">
+            <h2>Want to swap?</h2>
+            <p>Log in to ask {{ flyer.username }} for a swap.</p>
+            <div class="actions"><a class="btn btn-gold" href="/login">Log in</a> <a class="btn btn-ghost" href="/signup">Sign up</a></div>
+        </section>
+        {% elif swap %}
+        <section class="panel" id="your-request">
+            <h2>Your request</h2>
+            {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+            {% if swap.status == "scheduled" %}
+            <span class="status status-live">Scheduled</span>
+            <p>You're meeting {{ swap.owner }} on <strong>{{ swap.meet_label }}</strong>. You'll learn <strong>{{ swap.learn }}</strong> and teach <strong>{{ swap.teach }}</strong>.</p>
+            <div class="actions"><a class="btn btn-blue" href="/swaps#swap-{{ swap.id }}">Go to my swaps</a></div>
+            {% elif swap.status == "accepted" %}
+            <span class="status status-live">Accepted</span>
+            <p>{{ swap.owner }} said yes. You'll learn <strong>{{ swap.learn }}</strong> and teach <strong>{{ swap.teach }}</strong>. {% if swap.meet_at %}A time has been suggested.{% else %}Next, agree on a time.{% endif %}</p>
+            <div class="actions"><a class="btn btn-blue" href="/swaps#swap-{{ swap.id }}">{% if swap.meet_at %}See the time{% else %}Suggest a time{% endif %}</a></div>
+            {% else %}
+            <span class="status status-wait">Waiting for {{ swap.owner }}</span>
+            <p>You asked to learn <strong>{{ swap.learn }}</strong> and teach <strong>{{ swap.teach }}</strong>. You'll get an alert when {{ swap.owner }} answers.</p>
+            <div class="actions">
+                <form method="post" action="/swaps/{{ swap.id }}/cancel">
+                    <input type="hidden" name="back" value="flyer">
+                    <button class="btn btn-danger" type="submit">Cancel request</button>
+                </form>
+            </div>
+            {% endif %}
+        </section>
+        {% elif flyer.published %}
+        <section class="panel" id="ask">
+            <h2>Ask {{ flyer.username }} to swap</h2>
+            {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+            <form class="stacked swap-form" method="post" action="/flyers/{{ flyer.id }}/swap">
+                <p class="fixed">You'd {% if flyer.kind == "offer" %}learn{% else %}teach{% endif %}: <strong>{{ flyer.title }}</strong></p>
+
+                {% set ask = "What you'd teach in return" if flyer.kind == "offer" else "What you'd like to learn from " ~ flyer.username %}
+                {% if options %}
+                <label>{{ ask }}
+                    <select name="pick" id="pick">
+                        {% for o in options %}<option value="{{ o }}"{% if pick == o %} selected{% endif %}>{{ o }}</option>{% endfor %}
+                        <option value="__other__"{% if pick == "__other__" %} selected{% endif %}>Something else…</option>
+                    </select>
+                </label>
+                <label id="other-wrap">Something else
+                    <input name="other" id="other" value="{{ other }}" maxlength="60" placeholder="{% if flyer.kind == "offer" %}Resume feedback{% else %}Photography{% endif %}">
+                </label>
+                {% else %}
+                <label>{{ ask }}
+                    <input name="other" id="other" value="{{ other }}" required minlength="2" maxlength="60" placeholder="{% if flyer.kind == "offer" %}Resume feedback{% else %}Photography{% endif %}">
+                </label>
+                {% endif %}
+                <p class="hint">{% if flyer.kind == "offer" %}It doesn't have to be on your profile.{% else %}It doesn't have to be on their profile. People often know more than they list.{% endif %}</p>
+
+                <label>Note <span class="hint">optional</span>
+                    <textarea name="note" rows="3" maxlength="300" placeholder="I'm free most evenings.">{{ note }}</textarea>
+                </label>
+                <div><button class="btn btn-gold" type="submit">Send request</button></div>
+            </form>
+        </section>
+        {% endif %}
         {% endif %}
     </div>
 </div>
@@ -98,6 +178,40 @@
     </ul>
 </section>
 {% endif %}
+
+<script>
+    // "Something else…" shows the box to type in
+    var pick = document.getElementById("pick");
+    var otherWrap = document.getElementById("other-wrap");
+    if (pick && otherWrap) {
+        var other = document.getElementById("other");
+        var sync = function () {
+            var typing = pick.value === "__other__";
+            otherWrap.hidden = !typing;
+            other.required = typing;
+            other.minLength = typing ? 2 : 0;
+        };
+        pick.addEventListener("change", function () {
+            sync();
+            if (pick.value === "__other__") other.focus();
+        });
+        sync();
+    }
+
+    // the tabs are just for fun: click one and it drops off the flyer. Nothing is saved
+    document.querySelectorAll(".flyer-page .tab").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+            if (tab.dataset.torn) return;
+            tab.dataset.torn = "1";
+            var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+            var frames = reduce
+                ? [ { opacity: 1 }, { opacity: 0 } ]
+                : [ { transform: "none", opacity: 1 }, { transform: "translate(4px, 3.5rem) rotate(14deg)", opacity: 0 } ];
+            tab.animate(frames, { duration: reduce ? 150 : 450, easing: "cubic-bezier(0.5, 0, 0.75, 0)", fill: "forwards" })
+                .onfinish = function () { tab.style.visibility = "hidden"; };
+        });
+    });
+</script>
 
 {% else %}
 <h1>Flyer not found</h1>

@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+{% block title %}Swaps — LearnSwap{% endblock %}
+{% block nav_swaps %}current{% endblock %}
+{% block head %}
+<style>
+    .group { margin-top: 2.5rem; }
+    .group h2 { margin: 0; font-size: 1.625rem; font-stretch: 68%; font-weight: 800; }
+    .group > p { margin: 0.25rem 0 1rem; color: var(--ink-soft); }
+
+    .swap-list { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; }
+
+    .swap {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.75rem 1.5rem;
+        padding: 1.25rem;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        scroll-margin-top: 1rem;
+    }
+
+    .incoming .swap, .swap.needs-you { border: 1.5px solid var(--board); }
+
+    .swap h3 { margin: 0; font-size: 1.375rem; font-stretch: 68%; font-weight: 800; }
+    .swap h3 a { text-decoration: none; }
+    .swap h3 a:hover { text-decoration: underline; }
+    .swap .lines { margin: 0.5rem 0 0; padding: 0; list-style: none; font-size: 0.9375rem; }
+    .swap .lines li { margin-top: 0.25rem; color: var(--ink-soft); }
+    .swap .lines strong { color: var(--ink); }
+    .swap .from { margin: 0.5rem 0 0; font-size: 0.875rem; color: var(--ink-soft); }
+    .swap .from a, .plan a { color: var(--board); }
+    .swap blockquote { margin: 0.75rem 0 0; padding-left: 0.75rem; border-left: 3px solid var(--line); font-size: 0.9375rem; }
+
+    .status {
+        display: inline-block;
+        margin-left: 0.5rem;
+        padding: 0.0625rem 0.5rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        vertical-align: 0.2rem;
+    }
+
+    .status-pending { background: #fdf3d3; color: #6b4e00; }
+    .status-accepted { background: #e3f3df; color: #22543d; }
+    .status-scheduled { background: #e4eafb; color: var(--board); }
+    .status-completed { background: #22543d; color: #fff; }
+    .status-declined, .status-cancelled { background: #f1f2f6; color: var(--ink-soft); }
+
+    .side { display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem; }
+    .side form { display: flex; flex-direction: column; gap: 0.5rem; }
+    .hint { color: var(--ink-soft); font-size: 0.8125rem; font-weight: 400; }
+    .when { font-size: 0.8125rem; color: var(--ink-soft); white-space: nowrap; }
+
+    details.decline summary, details.change summary { list-style: none; cursor: pointer; }
+    details.decline summary::-webkit-details-marker, details.change summary::-webkit-details-marker { display: none; }
+    details.decline[open] summary { margin-bottom: 0.5rem; }
+    details.decline input { width: 16rem; max-width: 100%; font-size: 0.9375rem; }
+
+    /* the plan: when and where, then completing and reviewing */
+    .plan { grid-column: 1 / -1; padding-top: 1rem; border-top: 1.5px dashed var(--line); }
+    .plan p { margin: 0 0 0.75rem; }
+    .plan .meet { font-size: 1.0625rem; }
+    .plan .error { margin-bottom: 0.75rem; }
+    .plan-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.625rem; }
+    .plan-actions > form { display: inline; }
+    details.change { flex-basis: 100%; order: 1; }
+    details.change[open] summary { margin-bottom: 0.75rem; }
+
+    .time-form, .review-form {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 11rem)) minmax(0, 1fr);
+        gap: 0.75rem;
+        align-items: end;
+        max-width: 44rem;
+    }
+
+    .time-form label, .review-form label { font-size: 0.9375rem; }
+    .time-form input { padding: 0.5rem 0.625rem; }
+    .time-form .place { grid-column: 1 / -1; }
+    .time-form button, .review-form button { justify-self: start; }
+    .review-form { grid-template-columns: 1fr; max-width: 32rem; }
+
+    .stars { margin: 0; padding: 0; border: 0; }
+    .stars legend { padding: 0; margin-bottom: 0.25rem; font-weight: 600; font-size: 0.9375rem; }
+    .star-row { display: inline-flex; flex-direction: row-reverse; gap: 0.125rem; }
+    .star-row input { position: absolute; opacity: 0; pointer-events: none; }
+    .star-row label { font-size: 2rem; line-height: 1; color: #d5dae6; cursor: pointer; }
+    .star-row input:checked ~ label, .star-row label:hover, .star-row label:hover ~ label { color: var(--gold); }
+    .star-row input:focus-visible + label { outline: 3px solid var(--board); outline-offset: 2px; border-radius: 4px; }
+
+    .done-note { color: var(--ink-soft); }
+    .gold { color: #b8860b; letter-spacing: 0.05em; }
+
+    @media (max-width: 640px) {
+        .swap { grid-template-columns: 1fr; }
+        .side { align-items: flex-start; }
+        .time-form { grid-template-columns: 1fr 1fr; }
+    }
+</style>
+{% endblock %}
+{% block content %}
+{# who the other person is, from the point of view of whoever is looking #}
+{% macro them(s) %}{% if s.owner_id == user.id %}{{ s.requester }}{% else %}{{ s.owner }}{% endif %}{% endmacro %}
+
+{# when and where to meet. values come back from a failed save, or from the current plan #}
+{% macro time_form(s, label) %}
+{% set mine = focus == s.id %}
+<form class="time-form" method="post" action="/swaps/{{ s.id }}/schedule">
+    <input type="hidden" name="tz" class="tz">
+    <label>Date
+        <input type="date" name="date" required value="{% if mine %}{{ form.date }}{% else %}{{ s.meet_at[:10] }}{% endif %}">
+    </label>
+    <label>Time
+        <input type="time" name="time" required value="{% if mine %}{{ form.time }}{% else %}{{ s.meet_at[11:16] }}{% endif %}">
+    </label>
+    <label class="place">Where
+        <input name="place" required minlength="2" maxlength="200" placeholder="A video call link, or a place like “Library, 2nd floor”" value="{% if mine %}{{ form.place }}{% else %}{{ s.place }}{% endif %}">
+    </label>
+    <button class="btn btn-gold btn-small" type="submit">{{ label }}</button>
+</form>
+{% endmacro %}
+
+{# a meeting place, as a link when it's a web address #}
+{% macro place(p) %}{% if p[:8] == "https://" or p[:7] == "http://" %}<a href="{{ p }}" rel="noopener noreferrer" target="_blank">{{ p }}</a>{% else %}{{ p }}{% endif %}{% endmacro %}
+
+{% macro call_off(s) %}
+<form method="post" action="/swaps/{{ s.id }}/cancel" onsubmit="return confirm('Call off this swap? The other person will get an alert.');">
+    <button class="btn btn-danger btn-small" type="submit">Call off swap</button>
+</form>
+{% endmacro %}
+
+{# one swap card #}
+{% macro swap_card(s) %}
+{% set mine = s.owner_id == user.id %}
+{% set needs_me = (s.status == "accepted" and (not s.meet_at or s.time_by != user.id)) or (s.status == "completed" and not s.reviewed) %}
+<li class="swap{% if needs_me %} needs-you{% endif %}" id="swap-{{ s.id }}">
+    <div>
+        <h3><a href="/u/{{ them(s) }}">{{ them(s) }}</a><span class="status status-{{ s.status }}">{{ s.status | capitalize }}</span></h3>
+        <ul class="lines">
+            {% set done = s.status in ["accepted", "scheduled", "completed"] %}
+            <li><strong>You{% if done %} learn{% else %}'d learn{% endif %}:</strong> {% if mine %}{{ s.teach }}{% else %}{{ s.learn }}{% endif %}</li>
+            <li><strong>You{% if done %} teach{% else %}'d teach{% endif %}:</strong> {% if mine %}{{ s.learn }}{% else %}{{ s.teach }}{% endif %}</li>
+        </ul>
+        <p class="from">From {% if mine %}your{% else %}{{ s.owner }}'s{% endif %} flyer <a href="/flyers/{{ s.flyer_id }}">{{ s.flyer_title }}</a></p>
+        {% if s.note %}<blockquote>“{{ s.note }}” <span class="hint">— {{ s.requester }}</span></blockquote>{% endif %}
+        {% if s.reply %}<blockquote>“{{ s.reply }}” <span class="hint">— {{ s.owner }}</span></blockquote>{% endif %}
+    </div>
+    <div class="side">
+        <span class="when">Asked {{ s.created_at[:10] }}</span>
+        <a class="btn btn-ghost btn-small" href="/messages/{{ them(s) }}">Message</a>
+        {% if s.status == "pending" and mine %}
+        <form method="post" action="/swaps/{{ s.id }}/accept"><button class="btn btn-gold btn-small" type="submit">Accept</button></form>
+        <details class="decline">
+            <summary class="btn btn-danger btn-small">Decline…</summary>
+            <form method="post" action="/swaps/{{ s.id }}/decline">
+                <label class="visually-hidden" for="reply-{{ s.id }}">Reason (optional)</label>
+                <input id="reply-{{ s.id }}" name="reply" maxlength="200" placeholder="Reason (optional)">
+                <button class="btn btn-danger btn-small" type="submit">Decline request</button>
+            </form>
+        </details>
+        {% elif s.status == "pending" %}
+        <form method="post" action="/swaps/{{ s.id }}/cancel"><button class="btn btn-ghost btn-small" type="submit">Cancel request</button></form>
+        {% endif %}
+    </div>
+
+    {% if s.status in ["accepted", "scheduled"] %}
+    <div class="plan">
+        {% if error and focus == s.id %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+        {% if s.status == "scheduled" %}
+        <p class="meet"><strong>{{ s.meet_label }}</strong> · {{ place(s.place) }}</p>
+        <p class="hint">You both confirmed this time. After you meet, mark the swap complete.</p>
+        <div class="plan-actions">
+            <form method="post" action="/swaps/{{ s.id }}/complete"><button class="btn btn-blue btn-small" type="submit">Mark complete</button></form>
+            <details class="change"{% if error and focus == s.id %} open{% endif %}>
+                <summary class="btn btn-ghost btn-small">Change time…</summary>
+                {{ time_form(s, "Suggest new time") }}
+            </details>
+            {{ call_off(s) }}
+        </div>
+        {% elif s.meet_at %}
+        {% if s.time_by == user.id %}
+        <p class="meet">You suggested <strong>{{ s.meet_label }}</strong> · {{ place(s.place) }}</p>
+        <p class="hint">Waiting for {{ them(s) }} to confirm.</p>
+        {% else %}
+        <p class="meet">{{ them(s) }} suggested <strong>{{ s.meet_label }}</strong> · {{ place(s.place) }}</p>
+        {% endif %}
+        <div class="plan-actions">
+            {% if s.time_by != user.id %}
+            <form method="post" action="/swaps/{{ s.id }}/confirm"><button class="btn btn-gold btn-small" type="submit">Confirm this time</button></form>
+            {% endif %}
+            <details class="change"{% if error and focus == s.id %} open{% endif %}>
+                <summary class="btn btn-ghost btn-small">{% if s.time_by == user.id %}Change time…{% else %}Suggest another time…{% endif %}</summary>
+                {{ time_form(s, "Suggest this time") }}
+            </details>
+            {{ call_off(s) }}
+        </div>
+        {% else %}
+        <p><strong>No time yet.</strong> Suggest when and where to meet, and {{ them(s) }} confirms it.</p>
+        {{ time_form(s, "Suggest this time") }}
+        <div class="plan-actions" style="margin-top: 0.75rem">{{ call_off(s) }}</div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if s.status == "completed" %}
+    <div class="plan">
+        <p class="done-note">Completed {{ s.completed_at[:10] }}{% if s.meet_label %} · met {{ s.meet_label }}{% endif %}</p>
+        {% if error and focus == s.id %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+        {% if s.reviewed %}
+        <p>You reviewed {{ them(s) }}. <a href="/u/{{ them(s) }}">See their reviews</a></p>
+        {% else %}
+        <form class="review-form" method="post" action="/swaps/{{ s.id }}/review">
+            <fieldset class="stars">
+                <legend>How was learning {% if mine %}{{ s.teach }}{% else %}{{ s.learn }}{% endif %} from {{ them(s) }}?</legend>
+                <div class="star-row">
+                    {% for n in [5, 4, 3, 2, 1] %}
+                    <input type="radio" id="star-{{ s.id }}-{{ n }}" name="stars" value="{{ n }}" required{% if focus == s.id and form.stars == n | string %} checked{% endif %}>
+                    <label for="star-{{ s.id }}-{{ n }}" title="{{ n }} star{% if n != 1 %}s{% endif %}"><span class="visually-hidden">{{ n }} star{% if n != 1 %}s{% endif %}</span><span aria-hidden="true">★</span></label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            <label>Review <span class="hint">optional, shows on their profile</span>
+                <textarea name="comment" rows="2" maxlength="500" placeholder="Helpful teacher, explained things clearly.">{% if focus == s.id %}{{ form.comment }}{% endif %}</textarea>
+            </label>
+            <button class="btn btn-gold btn-small" type="submit">Post review</button>
+        </form>
+        {% endif %}
+    </div>
+    {% endif %}
+</li>
+{% endmacro %}
+
+<h1>Your swaps</h1>
+<p class="sub">Requests you've sent and received. Once a swap is accepted, agree on a time, meet up, mark it complete, and review each other.</p>
+
+{% if incoming or outgoing or accepted or done or past %}
+{% if incoming %}
+<section class="group incoming">
+    <h2>Waiting for you</h2>
+    <p>People asking to swap with you. Accept or decline, and they'll get an alert.</p>
+    <ul class="swap-list">{% for s in incoming %}{{ swap_card(s) }}{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if accepted %}
+<section class="group">
+    <h2>Upcoming</h2>
+    <p>One of you suggests a time and place, the other confirms it. Then meet up and mark it complete.</p>
+    <ul class="swap-list">{% for s in accepted %}{{ swap_card(s) }}{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if outgoing %}
+<section class="group">
+    <h2>Sent</h2>
+    <p>Waiting for the other person to answer.</p>
+    <ul class="swap-list">{% for s in outgoing %}{{ swap_card(s) }}{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if done %}
+<section class="group" id="past">
+    <h2>Past swaps</h2>
+    <p>Swaps you've finished. Leave a review so others know how it went.</p>
+    <ul class="swap-list">{% for s in done %}{{ swap_card(s) }}{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if past %}
+<section class="group">
+    <h2>Declined and cancelled</h2>
+    <ul class="swap-list">{% for s in past %}{{ swap_card(s) }}{% endfor %}</ul>
+</section>
+{% endif %}
+{% else %}
+<div class="empty">
+    <p>No swaps yet. Find a flyer you like and ask for a swap, even if your skills don't match yet.</p>
+    <p><a class="btn btn-blue" href="/board">Browse the board</a></p>
+</div>
+{% endif %}
+
+<script>
+    // tell the server the time zone so "in the past" means past for you, and stop picking past days
+    var offset = new Date().getTimezoneOffset();
+    var now = new Date(Date.now() - offset * 60000).toISOString().slice(0, 10);
+    document.querySelectorAll(".tz").forEach(function (input) { input.value = offset; });
+    document.querySelectorAll(".time-form input[type=date]").forEach(function (input) { input.min = now; });
+    // jump to the swap that has an error
+    {% if focus %}var target = document.getElementById("swap-{{ focus }}"); if (target) target.scrollIntoView();{% endif %}
+</script>
+{% endblock %}
